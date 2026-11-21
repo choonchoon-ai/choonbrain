@@ -13,6 +13,7 @@
 - 템플릿은 references/ 폴더의 것을 그대로 사용한다
 - **지식 그래프**: Ingest 때 `wiki/graph/graph.json`에 노드·관계를 추가한다 (SKILL.md "지식 그래프" 참고)
 - **웹 발행**: 이 위키는 GitHub Pages로 발행 중이다. Ingest / Archive / Lint 자동수정 등 wiki를 바꾸는 작업 뒤에는 사이트를 재배포한다 (SKILL.md "웹 발행" 참고)
+- **업무 비서**: 사용자가 업무를 전달하거나("이거 해줘", "오늘 이거 챙겨야 해") 아침 요약을 요청하면 `tasks/README.md`의 규칙을 따른다. 업무는 `tasks/inbox.md`에 쌓고 커밋·푸시한다. 이 작업은 지식 위키(raw/·wiki/)와 별개이며 사이트 재배포 대상이 아니다.
 
 ## 어느 기기에서든 (데스크톱 CLI · Claude Code 웹/모바일)
 
