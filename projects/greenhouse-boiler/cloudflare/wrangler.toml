@@ -1,0 +1,22 @@
+name = "greenhouse-boiler"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+[vars]
+SV_MIN = "5"
+SV_MAX = "40"
+LOW_ALARM = "8"
+HIGH_ALARM = "38"

@@ -1,0 +1,11 @@
+{
+  "devDependencies": {
+    "wrangler": "^4.171.0"
+  },
+  "name": "greenhouse-boiler-relay",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  }
+}

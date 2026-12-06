@@ -20,6 +20,8 @@
 */
 #include <WiFi.h>
 #include <WebServer.h>
+#include <WiFiClientSecure.h>
+#include <HTTPClient.h>
 #include <esp_system.h>
 #include <esp_timer.h>
 #include "index_html.h"
@@ -44,6 +46,11 @@ const float SV_MIN = 5, SV_MAX = 40;        // 폰에서 바꿀 수 있는 설�
 const float LOW_ALARM = 8, HIGH_ALARM = 38; // 화면 경고 기준
 const uint32_t POLL_MS = 5000;              // 컨트롤러 읽기 주기
 const uint32_t HIST_SEC = 30;               // 그래프 기록 간격 (24시간 = 2880점)
+
+// Cloudflare 중계 (집 밖에서 접속). 쓰지 않으면 CLOUD_URL을 "" 로
+const char* CLOUD_URL  = "";                // 예: "https://greenhouse-boiler.내아이디.workers.dev"
+const char* DEVICE_KEY = "";                // Cloudflare에 넣은 DEVICE_KEY와 같은 값
+const uint32_t CLOUD_MS = 10000;            // 10초마다 동기화
 // ==========================================================
 
 const uint16_t REG_PV = 0x03E8, REG_DOT = 0x03E9, REG_SV = 0x0000, COIL_RUN = 0x0000;
@@ -264,6 +271,7 @@ void handleSv() {
   float sv = v.toFloat();
   if (v.length() == 0 || isnan(sv)) { sendErr(400, "숫자를 입력하세요"); return; }
   if (sv < SV_MIN || sv > SV_MAX) { sendErr(400, String((int)SV_MIN) + "~" + String((int)SV_MAX) + "℃ 범위만 설정할 수 있습니다"); return; }
+  if (st.updated == 0) { sendErr(502, "컨트롤러와 아직 통신하지 못했습니다"); return; }
   if (!writeReg(REG_SV, (int16_t)lroundf(sv * st.scale))) { sendErr(502, "설정 실패: " + mbErr); return; }
   poll();
   sendJson(200, "{\"ok\":true,\"sv\":" + num(st.sv) + "}");
@@ -275,6 +283,59 @@ void handleRun() {
   if (!writeCoil(COIL_RUN, !run)) { sendErr(502, "변경 실패: " + mbErr); return; }   // 코일 1 = STOP
   poll();
   sendJson(200, "{\"ok\":true,\"running\":" + String(st.running == 1 ? "true" : "false") + "}");
+}
+
+// ---------- Cloudflare 중계 ----------
+String cloudAcks;            // 다음 동기화 때 보낼 명령 처리 결과
+bool cloudSoon = false;      // 명령 처리 직후 곧바로 다시 보고
+
+void runCloudCmd(long id, const String& type, float v) {
+  bool ok = false; String e;
+  if (st.updated == 0) e = "컨트롤러와 아직 통신하지 못함";
+  else if (type == "sv") {
+    if (v < SV_MIN || v > SV_MAX) e = "허용 범위 밖";
+    else if (!(ok = writeReg(REG_SV, (int16_t)lroundf(v * st.scale)))) e = mbErr;
+  } else if (type == "run") {
+    if (!(ok = writeCoil(COIL_RUN, v < 0.5))) e = mbErr;            // 코일 1 = STOP
+  } else e = "알 수 없는 명령";
+  Serial.printf("원격 명령 #%ld %s %.1f → %s\n", id, type.c_str(), v, ok ? "성공" : e.c_str());
+  if (cloudAcks.length()) cloudAcks += ',';
+  cloudAcks += "{\"id\":" + String(id) + ",\"ok\":" + (ok ? "true" : "false");
+  if (!ok) cloudAcks += ",\"error\":\"" + esc(e) + "\"";
+  cloudAcks += "}";
+}
+
+void cloudSync() {
+  if (!strlen(CLOUD_URL) || WiFi.status() != WL_CONNECTED) return;
+  WiFiClientSecure tls;
+  tls.setInsecure();                 // 인증서 검증 생략 (DEVICE_KEY로 보호)
+  HTTPClient http;
+  http.setTimeout(8000);
+  if (!http.begin(tls, String(CLOUD_URL) + "/device/sync")) return;
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("X-Device-Key", DEVICE_KEY);
+  String b = "{\"ok\":" + String(st.ok ? "true" : "false");
+  b += ",\"pv\":" + num(st.pv) + ",\"sv\":" + num(st.sv);
+  b += ",\"running\":" + String(st.running < 0 ? "null" : (st.running ? "true" : "false"));
+  if (st.error.length()) b += ",\"error\":\"" + esc(st.error) + "\"";
+  b += ",\"acks\":[" + cloudAcks + "]}";
+  int code = http.POST(b);
+  if (code != 200) {
+    Serial.printf("클라우드 동기화 실패: %d %s\n", code, code < 0 ? http.errorToString(code).c_str() : "");
+    http.end();
+    return;
+  }
+  cloudAcks = "";
+  String r = http.getString();
+  http.end();
+  int done = 0, pos = 0;
+  while (pos < (int)r.length()) {                 // "cmd <id> <type> <값>" 줄 단위
+    int e = r.indexOf('\n', pos); if (e < 0) e = r.length();
+    String line = r.substring(pos, e); pos = e + 1;
+    long id; char type[8]; float v;
+    if (sscanf(line.c_str(), "cmd %ld %7s %f", &id, type, &v) == 3) { runCloudCmd(id, type, v); done++; }
+  }
+  if (done) { poll(); cloudSoon = true; }
 }
 
 // ---------- 시작 ----------
@@ -311,12 +372,17 @@ void setup() {
   poll();
 }
 
-uint32_t lastPoll = 0;
+uint32_t lastPoll = 0, lastCloud = 0;
 void loop() {
   server.handleClient();
   if (millis() - lastPoll >= POLL_MS) {
     lastPoll = millis();
     poll();
     if (!st.ok) Serial.println("통신 오류: " + st.error);
+  }
+  if (cloudSoon || millis() - lastCloud >= CLOUD_MS) {
+    cloudSoon = false;
+    lastCloud = millis();
+    cloudSync();
   }
 }

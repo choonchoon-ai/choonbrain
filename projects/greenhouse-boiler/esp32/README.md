@@ -26,6 +26,8 @@
 | `DEVICE_ID`, `BAUD`, `SERIAL_CFG` | TR1D 출하값(국번 1, 9600, 8N2)이면 그대로 |
 | `SV_MIN`, `SV_MAX` | 폰에서 바꿀 수 있는 설정 온도 범위 |
 
+집 밖에서도 쓰려면 `CLOUD_URL`, `DEVICE_KEY`도 넣습니다 (`../cloudflare/README.md` 참고).
+
 ## 3. 업로드
 
 업로드 버튼(→) 클릭. "Connecting..."에서 멈추면 보드의 **BOOT 버튼**을 누르고 있다가 업로드가 시작되면 뗍니다.

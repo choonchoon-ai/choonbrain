@@ -93,6 +93,7 @@ const char INDEX_HTML[] PROGMEM = R"rawliteral(<!DOCTYPE html>
         <button id="plus" aria-label="0.5도 올리기">+</button>
       </div>
       <button class="primary" id="apply" disabled>설정 온도 적용</button>
+      <div class="meta hidden" id="pending" style="margin-top:10px;color:var(--warm)"></div>
     </div>
 
     <div class="card">
@@ -140,12 +141,16 @@ async function refresh() {
   $("pv").textContent = st.pv ?? "--";
   if (st.updated) $("updated").textContent = "갱신 " + new Date((st.updated + off) * 1000).toLocaleTimeString("ko-KR");
   $("svNow").textContent = st.sv != null ? `(현재 ${st.sv}℃)` : "";
+  const pend = st.pending || [];
+  $("pending").classList.toggle("hidden", !pend.length);
+  $("pending").textContent = "⏳ 온실 장치로 전달 중: " + pend.map(p => p.type === "sv" ? `설정 ${p.value}℃` : (p.value ? "운전" : "정지")).join(", ");
   if (editSv === null && st.sv != null) editSv = st.sv;
   renderSv();
 
   const a = $("alert");
   a.className = "alert";
-  if (!st.ok) { a.className = "alert err show"; a.textContent = "⚠️ 컨트롤러와 통신이 안 됩니다: " + (st.error || ""); }
+  if (!st.ok) { a.className = "alert err show"; a.textContent = "⚠️ " + (st.relay ? "" : "컨트롤러와 통신이 안 됩니다: ") + (st.error || ""); }
+  else if (st.cmd_error) { a.className = "alert err show"; a.textContent = "⚠️ " + st.cmd_error; }
   else if (st.pv <= st.low_alarm) { a.className = "alert cold show"; a.textContent = `❄️ 저온 경고: ${st.low_alarm}℃ 이하입니다`; }
   else if (st.pv >= st.high_alarm) { a.className = "alert hot show"; a.textContent = `🔥 고온 경고: ${st.high_alarm}℃ 이상입니다`; }
 
@@ -162,7 +167,8 @@ async function refresh() {
 function renderSv() {
   if (editSv === null) return;
   $("svEdit").textContent = editSv.toFixed(1) + "℃";
-  const changed = st && st.sv !== editSv;
+  const pendSv = st && (st.pending || []).find(p => p.type === "sv");
+  const changed = st && st.sv !== editSv && !(pendSv && pendSv.value === editSv);
   $("svEdit").classList.toggle("changed", changed);
   $("apply").disabled = !changed;
 }
@@ -173,14 +179,17 @@ $("plus").onclick = () => step(0.5);
 $("apply").onclick = async () => {
   if (!confirm(`설정 온도를 ${editSv}℃로 바꿀까요?`)) return;
   $("apply").disabled = true;
-  try { const r = await api("/api/sv", {sv: editSv}); editSv = r.sv; toast(`설정 온도 ${r.sv}℃ 적용됨`); }
+  try { const r = await api("/api/sv", {sv: editSv}); editSv = r.sv;
+        toast(r.queued ? `${r.sv}℃ 전송함 · 10초 안에 적용됩니다` : `설정 온도 ${r.sv}℃ 적용됨`); }
   catch (e) { toast(e.message); }
   refresh();
 };
 $("runBtn").onclick = async () => {
   const run = !st.running;
   if (!confirm(run ? "보일러 운전을 시작할까요?" : "보일러 운전을 정지할까요? 온도 제어가 멈춥니다.")) return;
-  try { await api("/api/run", {run}); toast(run ? "운전 시작" : "운전 정지"); } catch (e) { toast(e.message); }
+  try { const r = await api("/api/run", {run});
+        toast((run ? "운전 시작" : "운전 정지") + (r.queued ? " 전송함 · 10초 안에 적용됩니다" : "")); }
+  catch (e) { toast(e.message); }
   refresh();
 };
 
