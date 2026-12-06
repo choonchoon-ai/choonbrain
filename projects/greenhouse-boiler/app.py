@@ -178,7 +178,7 @@ def logout():
 @app.get("/api/status")
 @login_required
 def status():
-    return jsonify(**state, sv_min=CFG["sv_min"], sv_max=CFG["sv_max"],
+    return jsonify(**state, now=time.time(), sv_min=CFG["sv_min"], sv_max=CFG["sv_max"],
                    low_alarm=CFG["low_alarm"], high_alarm=CFG["high_alarm"],
                    has_run=device.has("run"), sim=CFG["mode"] == "sim")
 

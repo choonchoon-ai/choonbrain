@@ -115,7 +115,7 @@
 
 <script>
 const $ = id => document.getElementById(id);
-let st = null, editSv = null, hours = 6;
+let st = null, editSv = null, hours = 6, off = 0; // off: 서버 시계와 폰 시계 차이(초). ESP32는 시계가 없어 가동 시간 기준
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} :
@@ -132,10 +132,11 @@ function show(loggedIn) { $("login").classList.toggle("hidden", loggedIn); $("ap
 async function refresh() {
   try { st = await api("/api/status"); } catch (e) { return; }
   show(true);
+  if (st.now != null) off = Date.now() / 1000 - st.now;
   $("dot").className = "dot " + (st.ok ? "ok" : "bad");
   $("conn").textContent = st.ok ? (st.sim ? "연결됨 (시뮬레이션)" : "연결됨") : "통신 끊김";
   $("pv").textContent = st.pv ?? "--";
-  if (st.updated) $("updated").textContent = "갱신 " + new Date(st.updated * 1000).toLocaleTimeString("ko-KR");
+  if (st.updated) $("updated").textContent = "갱신 " + new Date((st.updated + off) * 1000).toLocaleTimeString("ko-KR");
   $("svNow").textContent = st.sv != null ? `(현재 ${st.sv}℃)` : "";
   if (editSv === null && st.sv != null) editSv = st.sv;
   renderSv();
@@ -191,7 +192,7 @@ async function loadChart() {
   const x = t => P + (t - t0) / Math.max(1, t1 - t0) * (W - P - 4);
   const y = v => 6 + (hi - v) / (hi - lo) * (H - 26);
   const line = i => pts.map((p, k) => (k ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[i]).toFixed(1)).join("");
-  const fmt = t => new Date(t * 1000).toLocaleTimeString("ko-KR", {hour: "2-digit", minute: "2-digit"});
+  const fmt = t => new Date((t + off) * 1000).toLocaleTimeString("ko-KR", {hour: "2-digit", minute: "2-digit"});
   svg.innerHTML = `
     <line x1="${P}" x2="${W}" y1="${y(hi)}" y2="${y(hi)}" stroke="#e3e8e4"/>
     <line x1="${P}" x2="${W}" y1="${y(lo)}" y2="${y(lo)}" stroke="#e3e8e4"/>
