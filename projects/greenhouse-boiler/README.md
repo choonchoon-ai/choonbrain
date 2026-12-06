@@ -1,0 +1,76 @@
+# 온실 보일러 웹 제어 (Autonics TR1D-T4RR)
+
+스마트폰 브라우저로 온실 보일러 온도조절기를 보고 조작하는 작은 웹 앱.
+
+- 현재 온도, 설정 온도, 운전 상태를 10초마다 갱신
+- 설정 온도 변경: ±0.5℃ 단위, 허용 범위(`sv_min`~`sv_max`) 밖은 거부
+- 저온·고온·통신 끊김 경고, 최근 24시간 온도 그래프
+- 비밀번호(PIN) 로그인: 5번 틀리면 1분 동안 잠김
+
+## 구성
+
+```
+[TR1D 15·16번 RS485] ──꼬임선── [RS485-WiFi 변환기(EW11 등) 또는 USB-RS485 동글]
+                                         │
+                          [라즈베리파이/미니PC: app.py] ── 폰 브라우저
+```
+
+> GitHub Pages(위키 사이트)에는 올리지 않습니다. 온실 안 장비와 통신해야 하고,
+> 보일러 제어 화면이 공개되면 위험하기 때문입니다.
+
+## 설치·실행
+
+```bash
+pip install -r requirements.txt
+cp config.example.json config.json   # 그리고 config.json 수정
+python app.py                        # → http://<이 컴퓨터 IP>:8080
+```
+
+처음에는 `"mode": "sim"`(시뮬레이션)으로 화면을 확인하고, 장비를 연결한 뒤 `tcp`나 `serial`로 바꿉니다.
+
+## 꼭 확인할 설정 (config.json)
+
+| 항목 | 내용 |
+|---|---|
+| `pin` | 접속 비밀번호. 기본값 1234는 반드시 바꾸세요 |
+| `mode` | `tcp`: Wi-Fi 변환기 / `serial`: USB 동글 |
+| `device_id` | 컨트롤러 통신 국번 |
+| `registers` | **PV·SV·RUN 레지스터 주소. 기본값은 동급 기종 기준 추정값이므로 TR1D 통신 매뉴얼(MCT-TR1DC1)의 Modbus 주소표로 확인 필요** |
+| `scale` | 소수점 표시 모델이면 10, 정수면 1 |
+| `sv_min`/`sv_max` | 폰에서 바꿀 수 있는 설정 온도 범위 |
+
+컨트롤러 쪽에서는 통신 속도·패리티를 변환기와 맞추고, **통신 쓰기 허용**을 켜야 설정 온도를 바꿀 수 있습니다.
+
+## 밖에서 접속하기
+
+공유기 포트포워딩으로 직접 여는 방식은 권하지 않습니다. 대신:
+
+- **Tailscale**(추천): 라즈베리파이와 폰에 설치 → 폰에서 `http://<tailscale IP>:8080`
+- 또는 Cloudflare Tunnel (HTTPS 주소 발급)
+
+## 안전 수칙
+
+- 보일러 자체의 과열 방지 장치와 컨트롤러 AL1 알람은 그대로 둡니다
+- 통신이 끊겨도 컨트롤러는 마지막 설정값으로 계속 제어합니다
+- 220V 배선 작업은 전원을 차단하고 하거나 전기 기사에게 맡깁니다
+
+## 자동 시작 (라즈베리파이)
+
+`/etc/systemd/system/greenhouse.service`:
+
+```ini
+[Unit]
+Description=Greenhouse boiler web
+After=network-online.target
+
+[Service]
+WorkingDirectory=/home/pi/greenhouse-boiler
+ExecStart=/usr/bin/python3 app.py
+Restart=always
+User=pi
+
+[Install]
+WantedBy=multi-user.target
+```
+
+`sudo systemctl enable --now greenhouse`
