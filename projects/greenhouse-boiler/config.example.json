@@ -9,7 +9,8 @@
 
   "tcp":    { "host": "192.168.0.50", "port": 502, "framer": "socket",
               "_framer": "변환기가 Modbus TCP↔RTU 변환 모드면 socket, 투명 전송(TCP 그대로 전달) 모드면 rtu" },
-  "serial": { "port": "/dev/ttyUSB0", "baudrate": 9600, "parity": "N", "stopbits": 1, "bytesize": 8 },
+  "serial": { "port": "/dev/ttyUSB0", "baudrate": 9600, "parity": "N", "stopbits": 2, "bytesize": 8,
+              "_serial": "TR1D 출하값: 9600bps, 8bit, 패리티 None, 정지비트 2. Windows는 port에 COM3 등. EW11도 같은 값으로 맞출 것" },
 
   "device_id": 1,
   "_device_id": "컨트롤러의 통신 국번(Adr)",
