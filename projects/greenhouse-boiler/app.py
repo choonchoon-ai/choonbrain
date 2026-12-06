@@ -20,7 +20,8 @@ BASE = Path(__file__).resolve().parent
 CFG_PATH = BASE / ("config.json" if (BASE / "config.json").exists() else "config.example.json")
 CFG = json.loads(CFG_PATH.read_text(encoding="utf-8"))
 REG = CFG["registers"]
-SCALE = float(CFG.get("scale", 1))
+# "auto"면 컨트롤러의 소수점 위치(DOT) 레지스터를 읽어 결정 (0 → 정수, 1 → 소수점 1자리)
+SCALE = 1.0 if CFG.get("scale", "auto") == "auto" else float(CFG["scale"])
 
 
 # ── 장비 통신 ─────────────────────────────────────────────
@@ -41,6 +42,8 @@ class SimDevice:
             return round(self.sv * SCALE)
         if name == "run":
             return REG["run"]["run_value"] if self.running else REG["run"]["stop_value"]
+        if name == "dot":
+            return 0
 
     def write(self, name, raw):
         if name == "sv":
@@ -49,7 +52,7 @@ class SimDevice:
             self.running = raw == REG["run"]["run_value"]
 
     def has(self, name):
-        return name in ("pv", "sv", "run")
+        return name in ("pv", "sv", "run", "dot")
 
 
 class ModbusDevice:
@@ -77,10 +80,14 @@ class ModbusDevice:
         r = REG[name]
         with self.lock:
             self.client.connect()
-            fn = self.client.read_input_registers if r["type"] == "input" else self.client.read_holding_registers
+            fn = {"input": self.client.read_input_registers,
+                  "holding": self.client.read_holding_registers,
+                  "coil": self.client.read_coils}[r["type"]]
             res = fn(r["address"], count=1, device_id=self.dev)
         if res.isError():
             raise IOError(f"{name} 읽기 실패: {res}")
+        if r["type"] == "coil":
+            return int(res.bits[0])
         v = res.registers[0]
         return v - 65536 if v > 32767 else v  # 음수 온도
 
@@ -88,7 +95,10 @@ class ModbusDevice:
         r = REG[name]
         with self.lock:
             self.client.connect()
-            res = self.client.write_register(r["address"], raw & 0xFFFF, device_id=self.dev)
+            if r["type"] == "coil":
+                res = self.client.write_coil(r["address"], bool(raw), device_id=self.dev)
+            else:
+                res = self.client.write_register(r["address"], raw & 0xFFFF, device_id=self.dev)
         if res.isError():
             raise IOError(f"{name} 쓰기 실패: {res} (컨트롤러의 '통신 쓰기 허용' 설정 확인)")
 
@@ -101,7 +111,10 @@ history = deque(maxlen=int(24 * 3600 / CFG.get("poll_seconds", 10)))  # 최근 2
 
 
 def poll_once():
+    global SCALE
     try:
+        if CFG.get("scale", "auto") == "auto" and device.has("dot"):
+            SCALE = 10.0 if device.read("dot") == 1 else 1.0
         pv = device.read("pv") / SCALE
         sv = device.read("sv") / SCALE
         running = device.read("run") == REG["run"]["run_value"] if device.has("run") else None

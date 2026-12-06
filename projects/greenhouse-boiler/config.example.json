@@ -16,16 +16,16 @@
   "_device_id": "컨트롤러 파라미터 2-34 ADRS (출하값 1, 범위 1~99)",
 
   "registers": {
-    "_주의": "아래 주소는 Autonics 동급 기종(TK 시리즈) 기준 추정값입니다. TR1D 통신 매뉴얼의 Modbus 주소표로 반드시 확인 후 수정하세요. 0부터 세는 주소(예: 30001번지 → 0, 31001번지 → 1000)로 적습니다.",
-    "pv":   { "type": "input",   "address": 1000 },
-    "sv":   { "type": "holding", "address": 0 },
-    "run":  { "type": "holding", "address": null,
-              "_run": "RUN/STOP 레지스터 주소. 모르면 null (버튼 숨김). run_value / stop_value 로 쓸 값 지정",
+    "_출처": "TR1D 통신 매뉴얼(MCT-TR1DC1 V2.4) 3장 Modbus Mapping Table. 주소는 0부터 센 값(괄호 안 HEX)",
+    "pv":   { "type": "input",   "address": 1000, "_": "301001 (03E8) 현재값 PV, Func 04" },
+    "dot":  { "type": "input",   "address": 1001, "_": "301002 (03E9) 소수점 위치 0: 정수, 1: 0.0" },
+    "sv":   { "type": "holding", "address": 0,    "_": "400001 (0000) SV 설정값, Func 03 읽기 / 06 쓰기" },
+    "run":  { "type": "coil",    "address": 0,    "_": "000001 (0000) 제어 출력 운전/정지, Func 01 읽기 / 05 쓰기. 0: RUN, 1: STOP",
               "run_value": 0, "stop_value": 1 }
   },
 
-  "scale": 1,
-  "_scale": "레지스터 값 ÷ scale = 실제 온도. 파라미터 2-1 IN-T가 ...H(예: KCaH, 정수)면 1, ...L(예: KCaL, 소수점 1자리)면 10 (추정, 통신 매뉴얼로 확인)",
+  "scale": "auto",
+  "_scale": "auto = 컨트롤러 소수점 설정(DOT)을 읽어 자동 결정. 숫자(1 또는 10)로 고정할 수도 있음",
 
   "sv_min": 5,
   "sv_max": 40,
