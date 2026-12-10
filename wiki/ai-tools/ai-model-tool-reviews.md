@@ -68,3 +68,4 @@ Fable 5를 "1인 기업 OS"로 쓰는 4가지 축을 소개한다. 성능 주장
 
 - [클로드 에이전트 스택](../ai-agents/claude-agent-stack.md)
 - [LLM 위키 실전 구축](../knowledge-management/llm-wiki-build-guide.md)
+- [AI로 관심종목 섹터별 정리하기](../ai-investing/ai-stock-watchlist-organizer.md) — 증권 앱 API를 커넥터처럼 연결하는 활용 사례

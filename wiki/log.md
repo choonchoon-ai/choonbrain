@@ -20,3 +20,6 @@
 - New: AI 수익화 플레이북 (ai-monetization, 14편)
 - New: DTC·마케팅 사례 모음 (marketing-cases, 25편)
 - Updated: 클로드 에이전트 스택; LLM 위키 실전 구축 (See Also 상호참조)
+
+## [2026-12-10] ingest | AI로 관심종목 섹터별 정리하기 (증권 앱 API + 종목 메모)
+- Updated: AI 모델·도구 리뷰 (AIMAX 채널) (See Also 상호참조)
