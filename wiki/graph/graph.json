@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "choonbrain 지식 그래프",
-    "generated": "2026-07-14",
+    "generated": "2026-12-10",
     "note": "wiki/ 글에서 추출·합성한 노드와 관계. ingest 시마다 갱신된다."
   },
   "nodes": [
@@ -1654,6 +1654,96 @@
       ],
       "url": "../ai-monetization/ai-monetization-playbook/",
       "summary": "수치·성공담은 검증 안 된 홍보성 주장, 방법론만 취한다."
+    },
+    {
+      "id": "inv-watchlist-organizer",
+      "label": "관심종목 섹터별 정리",
+      "type": "procedure",
+      "origin": "external",
+      "topic": "ai-investing",
+      "tags": [
+        "투자",
+        "AI활용"
+      ],
+      "url": "../ai-investing/ai-stock-watchlist-organizer/",
+      "summary": "증권 앱 API를 AI에 연결해 관심종목을 섹터별 그룹화하고 종목별 한 줄 메모를 남긴다."
+    },
+    {
+      "id": "inv-sector-grouping",
+      "label": "섹터별 그룹화",
+      "type": "concept",
+      "origin": "external",
+      "topic": "ai-investing",
+      "tags": [
+        "투자",
+        "AI활용"
+      ],
+      "url": "../ai-investing/ai-stock-watchlist-organizer/",
+      "summary": "종목을 핵심 섹터로 묶어 포트폴리오 쏠림을 한눈에 보이게 한다."
+    },
+    {
+      "id": "inv-one-line-memo",
+      "label": "종목 한 줄 메모",
+      "type": "concept",
+      "origin": "external",
+      "topic": "ai-investing",
+      "tags": [
+        "투자",
+        "AI활용"
+      ],
+      "url": "../ai-investing/ai-stock-watchlist-organizer/",
+      "summary": "종목마다 핵심 사업분야와 특징을 한 문장으로 압축해 기록한다."
+    },
+    {
+      "id": "inv-broker-api",
+      "label": "증권 앱 API 연결",
+      "type": "entity",
+      "origin": "external",
+      "topic": "ai-investing",
+      "tags": [
+        "투자",
+        "AI활용"
+      ],
+      "url": "../ai-investing/ai-stock-watchlist-organizer/",
+      "summary": "토스증권 등 증권 앱 API/커넥터로 관심종목을 읽고 쓴다."
+    },
+    {
+      "id": "inv-least-privilege",
+      "label": "주문 권한 없이 정리만",
+      "type": "claim",
+      "origin": "mine",
+      "topic": "ai-investing",
+      "tags": [
+        "투자",
+        "AI활용"
+      ],
+      "url": "../ai-investing/ai-stock-watchlist-organizer/",
+      "summary": "정리 작업엔 조회·관심종목 편집 권한만, 매매 권한과 키 노출은 피한다."
+    },
+    {
+      "id": "inv-verify-memo",
+      "label": "AI 메모는 공시로 검증",
+      "type": "claim",
+      "origin": "mine",
+      "topic": "ai-investing",
+      "tags": [
+        "투자",
+        "AI활용"
+      ],
+      "url": "../ai-investing/ai-stock-watchlist-organizer/",
+      "summary": "AI가 쓴 사업 설명은 낡을 수 있어 최신 공시로 확인한다."
+    },
+    {
+      "id": "me-connector-everyday",
+      "label": "커넥터 = 일상 앱에 AI 손 달기",
+      "type": "insight",
+      "origin": "mine",
+      "topic": "cross",
+      "tags": [
+        "커넥터"
+      ],
+      "url": "../",
+      "summary": "증권 앱 API 정리 팁은 커넥터로 AI가 실제 앱에 기록하게 하는 흐름의 생활 사례다."
     }
   ],
   "links": [
@@ -2530,6 +2620,46 @@
     {
       "source": "mon-content-auto",
       "target": "as-stack",
+      "type": "related"
+    },
+    {
+      "source": "inv-sector-grouping",
+      "target": "inv-watchlist-organizer",
+      "type": "part-of"
+    },
+    {
+      "source": "inv-one-line-memo",
+      "target": "inv-watchlist-organizer",
+      "type": "part-of"
+    },
+    {
+      "source": "inv-broker-api",
+      "target": "inv-watchlist-organizer",
+      "type": "part-of"
+    },
+    {
+      "source": "inv-least-privilege",
+      "target": "inv-broker-api",
+      "type": "related"
+    },
+    {
+      "source": "inv-verify-memo",
+      "target": "inv-one-line-memo",
+      "type": "related"
+    },
+    {
+      "source": "me-connector-everyday",
+      "target": "inv-broker-api",
+      "type": "related"
+    },
+    {
+      "source": "me-connector-everyday",
+      "target": "tool-connectors",
+      "type": "extend"
+    },
+    {
+      "source": "inv-least-privilege",
+      "target": "ce-hitl",
       "type": "related"
     }
   ]
